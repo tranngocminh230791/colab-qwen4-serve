@@ -18,7 +18,7 @@ import time
 
 KEY = os.environ.get("API_KEY", "change-me")
 PORT = int(os.environ.get("PORT", 8095))
-MODEL = os.environ.get("MODEL", "/content/ad-iq2xxs.gguf")
+MODEL = os.environ.get("MODEL", "/content/ad-iq2xxs-00001-of-00002.gguf")
 CTX = os.environ.get("CTX", "204800")
 LLAMA = "/content/llama"
 ENV = "LD_LIBRARY_PATH=%s:/usr/lib64-nvidia" % LLAMA

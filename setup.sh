@@ -26,14 +26,22 @@ if [ ! -f /content/llama/libcudart.so.12 ]; then
 fi
 [ -f /content/llama/libcudart.so.12 ] || { echo "libcudart.so.12 missing"; exit 1; }
 
-# ---- the model, 23 139 428 640 bytes ---------------------------------------
-MODEL=/content/ad-iq2xxs.gguf
-EXPECT=23139428640
-if [ ! -f "$MODEL" ] || [ "$(stat -c%s "$MODEL")" != "$EXPECT" ]; then
-  curl -L -C - --retry 8 -o "$MODEL" \
-    "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS.gguf"
+# ---- the model (2 shards) --------------------------------------------------
+HF_BASE=https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main
+MODEL1=/content/ad-iq2xxs-00001-of-00002.gguf
+MODEL2=/content/ad-iq2xxs-00002-of-00002.gguf
+EXPECT1=11619170592
+EXPECT2=11520258240
+if [ ! -f "$MODEL1" ] || [ "$(stat -c%s "$MODEL1")" != "$EXPECT1" ]; then
+  curl -L -C - --retry 8 -o "$MODEL1" \
+    "$HF_BASE/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf"
 fi
-[ "$(stat -c%s "$MODEL")" = "$EXPECT" ] || { echo "model size mismatch"; exit 1; }
+[ "$(stat -c%s "$MODEL1")" = "$EXPECT1" ] || { echo "model shard 1 size mismatch"; exit 1; }
+if [ ! -f "$MODEL2" ] || [ "$(stat -c%s "$MODEL2")" != "$EXPECT2" ]; then
+  curl -L -C - --retry 8 -o "$MODEL2" \
+    "$HF_BASE/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf"
+fi
+[ "$(stat -c%s "$MODEL2")" = "$EXPECT2" ] || { echo "model shard 2 size mismatch"; exit 1; }
 
 # ---- cloudflared -----------------------------------------------------------
 if [ ! -x /content/cloudflared ]; then

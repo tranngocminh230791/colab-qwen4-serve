@@ -6,7 +6,7 @@ set -euo pipefail
 API_KEY=${API_KEY:-change-me}
 CTX=${1:-204800}
 PORT=${PORT:-8095}
-MODEL=/content/ad-iq2xxs.gguf
+MODEL=/content/ad-iq2xxs-00001-of-00002.gguf
 ALIAS=qwen4-35b-a3b-abliterated
 
 pkill -x llama-server 2>/dev/null || true

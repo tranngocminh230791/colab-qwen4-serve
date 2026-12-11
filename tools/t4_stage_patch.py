@@ -13,14 +13,17 @@ import subprocess
 import sys
 import time
 
-MODEL = "/content/ad-iq2xxs.gguf"
-EXPECT = 23139428640
+MODEL = "/content/ad-iq2xxs-00001-of-00002.gguf"
+MODEL2 = "/content/ad-iq2xxs-00002-of-00002.gguf"
+EXPECT1 = 11619170592
+EXPECT2 = 11520258240
 KEY = os.environ.get("API_KEY", "change-me")  # set API_KEY to the serve key
 PORT = 8095
 ENV = "LD_LIBRARY_PATH=/content/llama:/usr/local/cuda/lib64:/usr/lib64-nvidia"
 BASE = "https://github.com/ggml-org/llama.cpp/releases/download/b13002"
-MODEL_URL = ("https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/"
-             "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS.gguf")
+HF_BASE = "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main"
+MODEL_URL1 = HF_BASE + "/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf"
+MODEL_URL2 = HF_BASE + "/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf"
 TAG = "b13002"
 SRC = "/content/llama.cpp-" + TAG
 PATCH = "/content/t4_patch_rows.py"
@@ -33,7 +36,7 @@ set -euo pipefail
 API_KEY=${API_KEY:-change-me}
 CTX=${1:-204800}
 PORT=${PORT:-8095}
-MODEL=/content/ad-iq2xxs.gguf
+MODEL=/content/ad-iq2xxs-00001-of-00002.gguf
 ALIAS=qwen4-35b-a3b-abliterated
 TYPE_K=${TYPE_K:-q8_0}
 TYPE_V=${TYPE_V:-q8_0}
@@ -124,18 +127,19 @@ if not os.path.exists("/content/llama/libcudart.so.12"):
 P("   version: " + sh("/content/llama/llama-server --version 2>&1 | head -2").replace("\n", " | ")[:170])
 
 P("\n== model ==")
-sz = size(MODEL)
-if sz != EXPECT:
-    t0 = time.time()
-    P("   have %d -> download" % sz)
-    sh("curl -sL -C - --retry 8 -o " + MODEL + " '" + MODEL_URL + "'", 2400)
-    sz = size(MODEL)
-    P("   done %.0fs size=%d" % (time.time() - t0, sz))
-else:
-    P("   exact %d bytes" % sz)
-if sz != EXPECT:
-    P("   ABORT: model %d != %d" % (sz, EXPECT))
-    sys.exit(1)
+for idx, (m_path, m_url, m_exp) in enumerate([(MODEL, MODEL_URL1, EXPECT1), (MODEL2, MODEL_URL2, EXPECT2)], 1):
+    sz = size(m_path)
+    if sz != m_exp:
+        t0 = time.time()
+        P("   shard %d: have %d -> download" % (idx, sz))
+        sh("curl -sL -C - --retry 8 -o " + m_path + " '" + m_url + "'", 2400)
+        sz = size(m_path)
+        P("   shard %d: done %.0fs size=%d" % (idx, time.time() - t0, sz))
+    else:
+        P("   shard %d: exact %d bytes" % (idx, sz))
+    if sz != m_exp:
+        P("   ABORT: shard %d %d != %d" % (idx, sz, m_exp))
+        sys.exit(1)
 
 P("\n== source ==")
 if not os.path.isdir(SRC + "/src"):

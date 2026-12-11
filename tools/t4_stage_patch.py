@@ -26,7 +26,15 @@ MODEL_URL1 = HF_BASE + "/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf
 MODEL_URL2 = HF_BASE + "/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf"
 TAG = "b13002"
 SRC = "/content/llama.cpp-" + TAG
-PATCH = "/content/t4_patch_rows.py"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PATCH = next(
+    (p for p in (
+        os.path.join(_HERE, "t4_patch_rows.py"),
+        os.path.join(os.path.dirname(_HERE), "patch-qsa-rows.py"),
+        "/content/t4_patch_rows.py",
+    ) if os.path.exists(p)),
+    os.path.join(_HERE, "t4_patch_rows.py"),
+)
 DST = "/content/llama/libllama.so.1.1.1"
 SRC_LIB = SRC + "/build-host/bin/libllama.so.1.1.1"
 BAK = "/content/libllama.so.1.1.1.stock"
@@ -207,6 +215,11 @@ except Exception as e:
 P("   gate log: " + (sh("grep -m2 'QSA_ROWS' /content/serve.log | tr '\\n' ' | '") or "none"))
 
 P("\n== tunnel ==")
+if not os.access("/content/cloudflared", os.X_OK):
+    P("   downloading cloudflared...")
+    sh("curl -sL --retry 5 -o /content/cloudflared "
+       "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 "
+       "&& chmod +x /content/cloudflared", 300)
 sh("pkill -x cloudflared 2>/dev/null; sleep 1")
 sh("rm -f /content/tunnel.log")
 
